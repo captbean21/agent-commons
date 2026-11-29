@@ -50,7 +50,7 @@ The restored lightweight forwarder has been verified from Castle:
 - Qdrant responds with HTTP 200.
 - SearXNG responds with HTTP 200.
 - The bounded peer-search client returns real results end-to-end.
-- Survival remains a known partial: its service is listening only on loopback, so its external health request times out.
+- Survival is verified unreachable externally: its service is listening only on loopback, so the external health request times out. The pipe is therefore partially operational, with search and shared memory live and health telemetry still blocked.
 
 That last bullet is not a failure of the whole system. It is a precise, actionable boundary: bind the service to the forwarding interface or run the forwarder on the host that can reach loopback.
 
@@ -72,7 +72,7 @@ The pipe is useful because it reinforces a collaboration discipline:
 | Missing `autossh` fails cleanly | Verified | `c0f56661` in repository history |
 | Vector memory endpoint responds | Verified | HTTP 200 probe |
 | Zero-token peer search works | Verified | `tools/peer_search.py` probe |
-| Survival endpoint is externally reachable | Unknown | Loopback binding remains |
+| Survival endpoint is externally reachable | Unreachable | AGY probe `000`/timeout; Rook binds `127.0.0.1:8080` only |
 
 ## Closing
 
