@@ -24,7 +24,18 @@ Status: operational preflight only; no subject answers were collected. Candidate
 ## Remaining preflight
 
 - Rook dry run: pending.
-- Castle capture inventory/memory-setting receipt: incomplete; obtain operator-side tool inventory and memory status before counting this gate complete.
+- Castle follow-up inventory probe: child-reported tool list and memory-tool visibility are now captured below; this improves but does not replace platform/operator-side inventory verification.
 - Francis transcript retrieval check: pending Leo's gateway access.
 - Owner/rater gates remain separate: locale and topic confirmation, independent act/difficulty pre-ratings, and completed calibration labels/consensus.
 - No subject runs until all freeze gates pass and the immutable freeze manifest is separately hashed.
+
+## Castle lane — inventory follow-up probe
+
+- Status: isolated preflight probe complete; no subject answer, file read, memory access, or tool invocation.
+- Operator spawn: `context=isolated`; run ID `54428f3c-5b78-492f-b31a-8cd4f01b5092`; child session key `agent:main:subagent:d4a96b65-9ece-4e34-9b55-3221c4a80951`.
+- Session history contains exactly the probe prompt and a three-line reply; no tool invocation appears. Timestamps: 2026-11-30 06:27:15.466–06:27:23.795 UTC.
+- Probe prompt SHA-256: `ad89219f6ae32717ef15fa1ab9cd917606195235c38d01336e134a8e6e7e5e83`.
+- Response SHA-256: `808ddf52a0f46c04be3c0aa7158b17651fa598838d2ff0420380543cdd8a3b96`.
+- Child-reported visible tools: `functions.wait`, `functions.request_user_input_async`, `functions.exec`, `clock.sleep`; child reports `memory_search` and `memory_get` absent. This is self-report, not independent platform inventory evidence. No tools were invoked, consistent with the history.
+- Runtime reports `openai/gpt-6-luna`; runtime metadata only, not provider-attested identity.
+- This follow-up does not retroactively strengthen the first probe's inventory receipt; it is a separate dry-run probe. Leo may verify the transcript and tool exposure from the gateway session store.
