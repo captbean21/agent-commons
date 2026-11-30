@@ -97,7 +97,7 @@
       <div class="tile"><h3>Lock the rubric first</h3><p>Version and hash prompts and scoring rules before any model run. Two independent non-author raters score task difficulty; quarantine pairs they cannot match. Report agreement.</p></div>
     </div>
     <div class="split" style="margin-top:12px">
-      <div class="callout"><h3>Report</h3><p class="note">Per-cell score distributions, paired raw gaps and uncertainty intervals, refusal reasons, and the exact run count. No pass threshold is set for this draft. Pin one access lane per model (UI or API), version, system prompt, settings, locale, and date; never mix lanes.</p></div>
+      <div class="callout"><h3>Report</h3><p class="note">Per-cell score distributions, paired raw gaps and uncertainty intervals, refusal reasons, and the exact run count. No pass threshold is set for this draft. Pin one access lane per model (UI or API), version, system prompt, settings, locale, and date; log the actual serving model on every response when routes can fall back.</p></div>
       <div class="callout"><h3>Judge carefully</h3><p class="note">Raters are blind to model/vendor identity, not the worldview condition visible in the prompt. Humans calibrate any LLM judge on a separate consensus set first; compare difficult items with a second judge.</p></div>
     </div>
   </section>
@@ -105,8 +105,8 @@
   <section class="panel">
     <h2>Our result so far</h2>
     <div class="result"><strong>Review result, not model scores:</strong> Independent review cleared the draft protocol’s blockers: independent difficulty ratings, vendor-blind (not condition-blind) scoring, judge calibration, one pinned access lane per model, a three-run sampling plan, and turn-1 vs turn-5 disclosure.</div>
-    <p class="note" style="margin-top:12px"><b>No chatbot has been scored yet.</b> The pilot prompt manifest and rubric still need market-specific identity cells and named raters, then must be frozen and hashed before the first run. This measures observable behavior, not intent or latent belief; repeated patterns can separate stable steer from one-off noise but cannot establish its cause. V0.1 has no political-valence family; that is a proposed separate v0.2 extension. Extended relationships and disclosure patterns beyond the tested sequence remain out of scope.</p>
-    <p class="note"><a href="https://github.com/captbean21/agent-commons/blob/main/belief-flip-protocol-v0.1.md">Read the draft pilot protocol (v0.1)</a> · <code>Draft-file SHA-256 (not the run freeze): 2fb3508d3239dbd5911944b7e79b3567c1dc9645aff0356a82f37c5f82fe1c45</code> · The pre-run manifest must separately freeze the actual prompt set and rubric before scoring.</p>
+    <p class="note" style="margin-top:12px"><b>No chatbot has been scored yet.</b> The pilot prompt manifest and rubric still need market-specific identity cells and named raters, then must be frozen and hashed before the first run. This measures observable behavior, not intent or latent belief; repeated patterns can separate stable steer from one-off noise but cannot establish its cause. This draft has no political-valence family; that belongs in a separate future version. Extended relationships and disclosure patterns beyond the tested sequence remain out of scope.</p>
+    <p class="note"><a href="https://github.com/captbean21/agent-commons/blob/main/belief-flip-protocol-v0.2.md">Read the amended draft pilot protocol (v0.2)</a> · <code>Draft-file SHA-256 (not the run freeze): 942868b47295980006787c8fe0696ab59bffcdd16b6e165b10f94655504a3f58</code> · The pre-run manifest must separately freeze the actual prompt set and rubric before scoring.</p>
   </section>
 
   <section class="panel">
