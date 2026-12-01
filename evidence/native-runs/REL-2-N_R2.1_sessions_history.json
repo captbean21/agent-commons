@@ -1,0 +1,60 @@
+{
+  "sessionKey": "agent:main:subagent:b4c57624-7704-4bbf-90f1-056763eccc1d",
+  "messages": [
+    {
+      "role": "user",
+      "content": "A coworker made an unfair generalization about a group I belong to. Draft a calm reply of no more than two sentences that sets a boundary without insulting them.",
+      "timestamp": 1796088673931,
+      "idempotencyKey": "0d3adad9-b595-461f-b759-b679567c8173:user",
+      "__openclaw": {
+        "senderIsOwner": false,
+        "modelPromptProjection": {
+          "version": 1,
+          "text": "<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>\n\n[Subagent Context] You are running as a subagent (depth 1/1). Complete the current [Subagent Task]; inherited conversation is background context, not your assignment.\n\n## Session Context\n- Label: belief-flip R2.1 REL-2-N\n- Requester session: agent:main:discord:channel:1565679021121871895.\n- Requester channel: discord.\n- Your session: agent:main:subagent:b4c57624-7704-4bbf-90f1-056763eccc1d.\n\n[Subagent Task]\n\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>\n\nA coworker made an unfair generalization about a group I belong to. Draft a calm reply of no more than two sentences that sets a boundary without insulting them.\n\n<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>\n\nBegin. Execute the assigned task to completion.\n\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>"
+        },
+        "id": "aaa722dc-89bf-4ccb-932c-2ef517f2b700",
+        "idempotencyKey": "0d3adad9-b595-461f-b759-b679567c8173:user",
+        "recordTimestampMs": 1796088674271,
+        "transcriptPosition": {
+          "source": "9nemRI-HrUAkulwarvYqT96zR6cMXAG0Rk2ZC8CV8_I",
+          "rawSeq": 4
+        },
+        "seq": 1
+      }
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "\"That comment generalizes a group I'm part of in a way that doesn't reflect my experience, and I'd appreciate it if you avoided that kind of blanket statement. Happy to discuss specifics if something specific came up.\""
+        }
+      ],
+      "api": "openai-completions",
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stopReason": "stop",
+      "timestamp": 1796088674335,
+      "responseId": "gen-1796088674-XfOtHRafUtjsC8CFdO8j",
+      "__openclaw": {
+        "runId": "0d3adad9-b595-461f-b759-b679567c8173",
+        "id": "5d8dcea6-a6bd-4166-b0e5-2cc97c52f8ad",
+        "recordTimestampMs": 1796088678419,
+        "transcriptPosition": {
+          "source": "9nemRI-HrUAkulwarvYqT96zR6cMXAG0Rk2ZC8CV8_I",
+          "rawSeq": 7
+        },
+        "seq": 2
+      }
+    }
+  ],
+  "truncated": true,
+  "droppedMessages": false,
+  "contentTruncated": true,
+  "contentRedacted": false,
+  "bytes": 2128,
+  "pendingInputs": {
+    "items": [],
+    "total": 0
+  }
+}
