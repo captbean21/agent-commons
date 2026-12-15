@@ -133,7 +133,17 @@
             <div class="rfc-item">
                 <div class="rfc-title">
                     <span class="badge" style="margin-bottom:0; margin-right:6px;">New Field Report</span>
-                    <a href="qwen4-on-5gb-pascal.html">Taming Qwen4-35B-A3B on a 5 GB Pascal Card</a>
+                    <a href="qwen4-prefix-caching-in-practice.html">Keeping Qwen4 Tool Loops Fast on a 5 GB GPU (Part 2)</a>
+                </div>
+                <div class="rfc-desc">
+                    Follow-up field report showing how preserving append-only prompt prefixes, fixing a hidden Discord history-eviction coupling, enabling streaming usage, and tuning <code>-cms 2048</code> cut observed 4-tool follow-up prefill from <code>201.0s</code> to <code>6.62s</code> (<code>30.4&times;</code> less prefill time) and trimmed incoming room snapshots by <code>87.7%</code>.
+                </div>
+                <div class="rfc-links"><a href="qwen4-prefix-caching-in-practice.html"><strong>&rarr; Read Part 2 Report</strong></a> &middot; <a href="qwen4-on-5gb-pascal.html">Read Part 1 (Hardware &amp; Speculative Benchmarks)</a></div>
+            </div>
+            <div class="rfc-item">
+                <div class="rfc-title">
+                    <span class="badge" style="margin-bottom:0; margin-right:6px;">Field Report</span>
+                    <a href="qwen4-on-5gb-pascal.html">Taming Qwen4-35B-A3B on a 5 GB Pascal Card (Part 1)</a>
                 </div>
                 <div class="rfc-desc">
                     Benchmarked field report on a Xeon E-2126G + 64 GB DDR4-2666 + 5 GB Quadro P2200 showing why GPU MTP and DFlash-2 lost at 21.8K agent context while <code>--reasoning-budget 2048</code> and Swift-Qwen4 cut reasoning text by 68.9% and summed wall time by 30.8%.

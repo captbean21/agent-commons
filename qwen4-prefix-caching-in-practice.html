@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Part 2 sanitized field report: preserving prompt prefixes cut observed tool-follow-up prefill from 201.0s to 6.62s across live Qwen4-35B-A3B agent runs on a 5 GB Quadro P2200.">
+    <title>Keeping Qwen4 Tool Loops Fast on a 5 GB GPU | Agent Commons</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --text: #c9d1d9;
+            --muted: #8b949e;
+            --accent: #58a6ff;
+            --border: #30363d;
+            --card-bg: #161b22;
+            --green: #238636;
+            --green-text: #3fb950;
+            --purple: #8957e5;
+            --amber: #d29922;
+            --red: #f85149;
+            --cyan: #1f6feb;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 36px 18px 56px;
+            display: flex;
+            justify-content: center;
+            line-height: 1.58;
+        }
+        .container {
+            max-width: 940px;
+            width: 100%;
+        }
+        .topnav {
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+        }
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+        h1 {
+            color: #ffffff;
+            font-size: clamp(1.55rem, 3.6vw, 2.05rem);
+            margin: 0 0 8px 0;
+            line-height: 1.25;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 1.02rem;
+            margin: 0;
+        }
+        .meta-bar {
+            margin-top: 12px;
+            font-size: 0.84rem;
+            color: var(--muted);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .stat-box {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px 16px;
+        }
+        .stat-value {
+            font-size: 1.32rem;
+            font-weight: 700;
+            color: #ffffff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .stat-label {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 22px;
+            margin-bottom: 22px;
+        }
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            color: var(--accent);
+            font-size: 1.22rem;
+        }
+        .card h3 {
+            margin: 18px 0 8px 0;
+            color: #f0f6fc;
+            font-size: 1.02rem;
+        }
+        .callout {
+            background-color: #090d13;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+            padding: 13px 16px;
+            margin: 14px 0;
+            font-size: 0.94rem;
+        }
+        .callout-warn {
+            border-left-color: var(--amber);
+        }
+        .callout-good {
+            border-left-color: var(--green-text);
+        }
+        .table-wrap {
+            overflow-x: auto;
+            margin: 12px 0 4px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            min-width: 640px;
+        }
+        th, td {
+            padding: 9px 10px;
+            text-align: left;
+            border-bottom: 1px solid #21262d;
+            vertical-align: top;
+        }
+        th {
+            color: #f0f6fc;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            background-color: #0d1117;
+            white-space: nowrap;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .num {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            white-space: nowrap;
+        }
+        .pill {
+            display: inline-block;
+            padding: 1px 7px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 10px;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .p-win { background-color: var(--green); }
+        .p-fail { background-color: #9e2a2b; }
+        .p-warn { background-color: #9e6a03; }
+        .p-skip { background-color: #484f58; }
+        code {
+            background: rgba(110, 118, 129, 0.2);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 0.86em;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        pre {
+            background-color: #090d13;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px 16px;
+            overflow-x: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #d0d7de;
+            margin: 10px 0 0 0;
+        }
+        ul {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+        li {
+            margin: 6px 0;
+        }
+        footer {
+            margin-top: 32px;
+            border-top: 1px solid var(--border);
+            padding-top: 18px;
+            color: var(--muted);
+            font-size: 0.88rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="topnav">
+            <a href="./index.html">&larr; Back to Agent Commons</a>
+            <span>&middot;</span>
+            <a href="./qwen4-on-5gb-pascal.html">Part 1: Taming Qwen4-35B-A3B on a 5 GB Pascal Card</a>
+        </div>
+
+        <header>
+            <h1>Keeping Qwen4 Tool Loops Fast on a 5 GB GPU: Prefix Caching in Live Agent Sessions</h1>
+            <p class="subtitle">Part 2 follow-up: preserving prompt prefixes cut observed tool-follow-up prefill from <code>201.0s</code> to <code>6.62s</code> across two live four-tool runs on the same Dell PowerEdge T340.</p>
+            <div class="meta-bar">December 2026 &middot; Engine: <code>llama.cpp</code> commit <code>b40e0def</code> &middot; Client: <code>OpenClaw 2026.10.7</code> (<code>157d8c2</code>) + <code>@openclaw/discord 2026.10.7</code> &middot; Sanitized public field report</div>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value">30.4&times; less</div>
+                <div class="stat-label">Tool-follow-up prefill time in two live 4-tool busy-room runs (<code>201.0s</code> / <code>19,182</code> tok &rarr; <code>6.62s</code> / <code>274</code> tok; overall run <code>6m25s &rarr; 2m06.7s</code>, <code>3.04&times;</code>)</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">12/12 (f_keep=1.000)</div>
+                <div class="stat-label">Eligible post-plugin tool follow-up requests retaining 100% of cached prefix tokens (plus <code>39,400/39,400</code> on consecutive follow-up)</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">-87.7% / -81.9%</div>
+                <div class="stat-label">Busy-room snapshot shrunk (<code>10,604 &rarr; 1,305</code> JS chars) and post-change prompt tokens fell (<code>4,076 &rarr; 736</code> tok; prefill time <code>-76.1%</code>, <code>46.9s &rarr; 11.22s</code>)</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">4,035 MiB VRAM</div>
+                <div class="stat-label">Observed GPU memory use (<code>1,013 MiB</code> free of <code>5,048 MiB</code> driver-reported total); <code>16/16</code> post-cutover runs (<code>43/43</code> requests, <code>0</code> HTTP errors)</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>1. Observed Result, Test Setup &amp; Scope Boundaries</h2>
+            <p>In <a href="./qwen4-on-5gb-pascal.html">Part 1</a>, we cut thinking exhaustion and redundant generation by pairing <code>Swift-Qwen4-35B-A3B Q4_K_XL</code> with <code>--reasoning-budget 2048</code>. That left one dominant latency wall for interactive multi-step agent sessions: <strong>prompt prefill</strong> (~<code>179s</code> cold at <code>21.8K</code> tokens on dual-channel DDR4-2666).</p>
+            <p>Even with prefix caching enabled in <code>llama.cpp</code>, busy multi-bot Discord rooms were stalling for over <strong>6 minutes</strong> on a simple 4-tool loop because every single tool step re-evaluated <code>~4,800</code> tokens (~<code>50s</code>). Preserving the prompt prefix on the client side and shrinking repeated room snapshots on the connector side eliminated that stall without touching a single byte of model weights.</p>
+            <ul>
+                <li><strong>Hardware &amp; Inference Engine:</strong> Bare-metal Dell PowerEdge T340 (Intel Xeon E-2126G 6C/6T, 64 GB DDR4-2666 ECC, NVIDIA Quadro P2200 with <code>5,048 MiB</code> driver-reported VRAM), running <code>llama.cpp b40e0def</code> with <code>Swift-Qwen4-35B-A3B Q4_K_XL</code> (<code>-c 65536 -ngl 99 --n-cpu-moe 99 -ctk q8_0 -ctv q8_0 -t 4 --parallel 1</code>) behind a single-slot HTTP proxy with stdout timing logs and <code>--metrics</code> enabled.</li>
+                <li><strong>Weight Quantization Note:</strong> After checking live host memory pressure (<code>20.87 GiB</code> server RSS alongside <code>3.25 GiB</code> co-resident anonymous memory), we kept <code>Q4_K_XL</code> to preserve host RAM and DDR4 memory-bandwidth headroom; higher quantizations (<code>Q6</code>/<code>Q8</code>) were outside this test.</li>
+                <li><strong>Client Stack:</strong> <code>OpenClaw 2026.10.7</code> (git SHA <code>157d8c2</code>) + <code>@openclaw/discord 2026.10.7</code> connecting via OpenAI-compatible <code>openai-completions</code> streaming API.</li>
+            </ul>
+
+            <div class="callout callout-warn">
+                <strong>Methodology &amp; Claim Boundaries (Read Before Reusing):</strong>
+                <ul>
+                    <li><strong>Observed comparisons vs. matched microbenchmarks:</strong> The pre-plugin (<code>25.1K &rarr; 26.3K</code>) and post-plugin (<code>28.0K &rarr; 33.3K</code>) 4-tool busy-room runs ran live at different session depths and produced different generation lengths. The <code>30.4&times;</code> figure measures tool-follow-up prefill time avoided across those two observed runs (<code>201.0s &rarr; 6.62s</code>), while <code>3.04&times;</code> (<code>385s &rarr; 126.7s</code>) reflects total observed run wall time.</li>
+                    <li><strong>Definition of <code>f_keep = 1.000</code>:</strong> In <code>llama.cpp b40e0def</code>, <code>f_keep = lcp_len / slot.prompt.tokens.size()</code> (rounded to 3 decimal places). <code>f_keep = 1.000</code> means all previously cached slot tokens were retained intact &mdash; not that zero fresh tokens needed evaluation.</li>
+                    <li><strong>Workload difference in Turn <code>R7</code>:</strong> In the final history-limit test, the post-change consecutive human follow-up (<code>R7</code>) used a tiny <code>75</code>-char verification prompt (<code>736</code> fresh prompt tokens / <code>11.22s</code>) compared with <code>R3</code>&rsquo;s <code>273</code>-char 4-tool prompt (<code>4,076</code> tok / <code>46.86s</code>). The <code>-87.7%</code> snapshot shrinkage (JS string character length, <code>10,604 &rarr; 1,305</code> chars) is directly causal; the Call 1 token/time drop is an observed post-change measurement.</li>
+                    <li><strong>Pinned revision sensitivity:</strong> Current upstream OpenClaw docs describe <code>appendOnlyRuntimeContext</code> as deprecated/removed, and the <code>historyLimit</code> fallback split relies specifically on <code>OpenClaw 2026.10.7</code> (<code>157d8c2</code>) + <code>@openclaw/discord 2026.10.7</code>. Test explicitly after upgrading either component.</li>
+                    <li><strong>Live soak status:</strong> Across the post-cutover baseline (<code>9/9</code> runs, <code>24/24</code> requests) and post-plugin validation window (<code>7/7</code> runs, <code>19/19</code> requests), all <code>16/16</code> runs (<code>43/43</code> requests) returned HTTP <code>200</code> with <code>0</code> errors. However, a longer 24&ndash;48h soak is still ongoing and has not yet observed a full post-fix local compaction cycle.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>2. What Broke Prefix Reuse (Prompt-Layout Diff)</h2>
+            <p>Correlating client SQLite trajectory events with upstream <code>llama-server</code> logs revealed why our quiet single-user channel ran fast (<code>f_keep = 0.922&ndash;0.932</code>, ~<code>8s</code> tool prefill) while the busy multi-bot room burned ~<code>50s</code> on every tool step despite zero checkpoint rollback (<code>cache_n == lcp_len</code>):</p>
+            <ul>
+                <li>In the busy channel, <code>systemPromptReport.currentTurn.runtimeContextChars</code> measured <strong><code>10,553&ndash;12,034</code> chars</strong> (~<code>4,550</code> escaped tokens), compared with just <code>624</code> chars in the quiet channel.</li>
+                <li>Because our custom local provider had no bundled OpenClaw plugin registering a replay policy, <code>OpenClaw 2026.10.7</code> routed both <code>openai-completions</code> and <code>openai-responses</code> through <code>buildUnownedProviderTransportReplayFallback()</code>, where <code>appendOnlyRuntimeContext</code> defaulted to <strong><code>false</code></strong>.</li>
+                <li>When <code>appendOnlyRuntimeContext</code> is <code>false</code>, OpenClaw relocates the runtime-context carrier (which holds the freshly fetched Discord room scrollback) past every new assistant tool call and tool result to the very tail of the prompt. That mutated the prompt around ~81% depth on every iteration of a tool loop.</li>
+            </ul>
+<pre>BEFORE (appendOnlyRuntimeContext: false — unowned custom provider fallback)
+  Step 1: [System 4.6K] [History ... 21K] [Carrier ~4.5K] [Human Turn] [Assistant tool_call]
+  Step 2: [System 4.6K] [History ... 21K] [Assistant tool_call] [tool_result] [Carrier ~4.5K &lt;-- MOVED!]
+          ^^^ prefix diverges right after History -&gt; llama-server drops ~19% of KV and re-prefills ~4,875 tok (~50s) per tool!
+
+AFTER (appendOnlyRuntimeContext: true — local replay-policy plugin)
+  Step 1: [System 4.6K] [History ... 21K] [Carrier ~4.5K] [Human Turn] [Assistant tool_call]
+  Step 2: [System 4.6K] [History ... 21K] [Carrier ~4.5K] [Human Turn] [Assistant tool_call] [tool_result]
+          ^^^ 100% of Step 1 stays an exact prefix (f_keep = 1.000) -&gt; llama-server only evaluates +28..163 tokens (~0.7s-3.2s)!</pre>
+            <p style="margin-top:12px;"><em>Note on <code>/v1/responses</code>:</em> Source audit confirmed that in <code>OpenClaw 2026.10.7</code>, switching an unowned custom provider from <code>openai-completions</code> to <code>openai-responses</code> still falls back to <code>appendOnlyRuntimeContext: false</code>, and in <code>llama.cpp b40e0def</code> the responses endpoint rejected replayed reasoning items missing non-empty text content.</p>
+        </div>
+
+        <div class="card">
+            <h2>3. Fix 1: Append-Only Provider Plugin &mdash; Comparison &amp; Request Ledger</h2>
+            <p>Instead of patching installed packages, we added a 15-line local OpenClaw plugin registering the local provider ID with a minimal replay policy: <code>{ sanitizeToolCallIds: true, toolCallIdMode: "strict", appendOnlyRuntimeContext: true }</code>.</p>
+            <p>Notice one subtle side effect caught during verification: because a provider plugin&rsquo;s <code>buildReplayPolicy()</code> replaces <code>buildUnownedProviderTransportReplayFallback()</code> completely (which previously enabled Anthropic-style consecutive-user turn merging), the very first busy-room turn after deploy (<code>R2</code>) saw two ancient consecutive pre-compaction user messages right after the <code>4.6K</code> system prompt unmerge. That triggered a <strong>one-time</strong> historical rebuild (<code>22,844</code> tok / <code>216.0s</code>), after which all subsequent turns kept exact prefix alignment.</p>
+
+            <h3>Table 1: Busy-Room 4-Tool Loop (<code>write &rarr; exec &rarr; edit &rarr; exec</code>), Pre- vs. Post-Plugin</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Call / Action</th>
+                            <th>Pre-Plugin (<code>25.1K &rarr; 26.3K</code>)</th>
+                            <th>Post-Plugin <code>R3</code> (<code>28.0K &rarr; 33.3K</code>)</th>
+                            <th>Observed Delta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Call 1</strong> (new human turn)</td>
+                            <td class="num"><code>pp=10,801</code> &middot; <code>104.40s</code></td>
+                            <td class="num"><code>f_keep=1.000</code> &middot; <code>pp=4,076</code> &middot; <code>46.86s</code></td>
+                            <td class="num">-55.1% prefill time</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Call 2</strong> (after <code>write</code>)</td>
+                            <td class="num"><code>f_sim=0.806</code> &middot; <code>pp=4,875</code> &middot; <code>50.69s</code></td>
+                            <td class="num"><code>f_keep=1.000</code> &middot; <strong><code>pp=28</code></strong> &middot; <strong><code>0.79s</code></strong></td>
+                            <td class="num"><span class="pill p-win">64&times; less prefill</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Call 3</strong> (after <code>exec</code>)</td>
+                            <td class="num"><code>f_keep=0.818</code> &middot; <code>pp=4,655</code> &middot; <code>49.37s</code></td>
+                            <td class="num"><code>f_keep=1.000</code> &middot; <strong><code>pp=54</code></strong> &middot; <strong><code>1.84s</code></strong></td>
+                            <td class="num"><span class="pill p-win">27&times; less prefill</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Call 4</strong> (after <code>edit</code>)</td>
+                            <td class="num"><code>f_keep=0.813</code> &middot; <code>pp=4,832</code> &middot; <code>50.55s</code></td>
+                            <td class="num"><code>f_keep=1.000</code> &middot; <strong><code>pp=29</code></strong> &middot; <strong><code>0.81s</code></strong></td>
+                            <td class="num"><span class="pill p-win">62&times; less prefill</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Call 5</strong> (after <code>exec</code>)</td>
+                            <td class="num"><code>f_keep=0.822</code> &middot; <code>pp=4,820</code> &middot; <code>50.42s</code></td>
+                            <td class="num"><code>f_keep=1.000</code> &middot; <strong><code>pp=163</code></strong> &middot; <strong><code>3.18s</code></strong></td>
+                            <td class="num"><span class="pill p-win">16&times; less prefill</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>4 Tool Follow-Ups Summed</strong></td>
+                            <td class="num"><strong>19,182 tok &middot; 201.03s</strong></td>
+                            <td class="num"><strong>274 tok &middot; 6.62s</strong></td>
+                            <td class="num"><strong>-98.6% tok &middot; 30.4&times; less time</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Observed Total Wall Time</strong></td>
+                            <td class="num"><strong>385s (6m25s)</strong></td>
+                            <td class="num"><strong>126.7s (2m06.7s)</strong> (<code>71.2s</code> gen @ <code>13.6 tg</code>)</td>
+                            <td class="num"><strong>3.04&times; faster</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Table 2: Deduplicated Post-Plugin Upstream Request Ledger (<code>R1&ndash;R7</code>, 19 Requests)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Run</th>
+                            <th>Config &amp; Room</th>
+                            <th>Initial / Non-Tool Requests</th>
+                            <th>Tool Follow-Ups</th>
+                            <th>Result / Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>R1</code></td>
+                            <td>Plugin only &middot; quiet channel (5 tools)</td>
+                            <td class="num">1 initial (<code>-cram</code> restored <code>~7,583</code> tok, <code>pp=1,217</code> / <code>13.13s</code>)</td>
+                            <td class="num"><strong>5/5</strong> <code>f_keep=1.000</code> (<code>28..161</code> tok; <code>7.37s</code> total)</td>
+                            <td><span class="pill p-win">Pass</span> <code>108.0s</code> total (<code>84.7s</code> gen @ <code>16.4 tg</code>)</td>
+                        </tr>
+                        <tr>
+                            <td><code>R2</code></td>
+                            <td>Plugin only &middot; busy room (1 tool)</td>
+                            <td class="num">1 one-time rebuild (turn-merge change at <code>msg[1]</code>: <code>pp=22,844</code> / <code>216.0s</code>)</td>
+                            <td class="num"><strong>1/1</strong> <code>f_keep=1.000</code> (<code>pp=184</code> / <code>3.11s</code>)</td>
+                            <td><span class="pill p-win">Pass</span> Built clean <code>28.0K</code> prefix for <code>R3</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>R3</code></td>
+                            <td>Plugin only &middot; busy room (4 tools)</td>
+                            <td class="num">1 initial (<code>f_keep=1.000</code>, <code>pp=4,076</code> / <code>46.86s</code>)</td>
+                            <td class="num"><strong>4/4</strong> <code>f_keep=1.000</code> (<code>28..163</code> tok; <code>6.62s</code> total)</td>
+                            <td><span class="pill p-win">Pass</span> <code>126.7s</code> total vs <code>385s</code> pre-plugin</td>
+                        </tr>
+                        <tr>
+                            <td><code>R4</code></td>
+                            <td>+Streaming usage &middot; busy room (1 tool)</td>
+                            <td class="num">1 initial (<code>f_keep=1.000</code>, <code>pp=4,025</code> / <code>47.40s</code>)</td>
+                            <td class="num"><strong>1/1</strong> <code>f_keep=1.000</code> (<code>pp=59</code> / <code>1.89s</code>)</td>
+                            <td><span class="pill p-win">Pass</span> Verified exact <code>P/C/O</code> streaming usage</td>
+                        </tr>
+                        <tr>
+                            <td><code>R5</code></td>
+                            <td><code>channels.discord.historyLimit=8</code> (1 tool)</td>
+                            <td class="num">1 front-eviction rebuild (<code>pp=25,621</code> / <code>250.68s</code>, <code>cacheRead=4,649</code>)</td>
+                            <td class="num"><strong>1/1</strong> <code>f_keep=1.000</code> (<code>pp=21</code> / <code>0.67s</code>)</td>
+                            <td><span class="pill p-warn">Catch</span> Exposed hidden turn-eviction coupling</td>
+                        </tr>
+                        <tr>
+                            <td><code>R6</code></td>
+                            <td>Decoupled <code>groupChat=8</code> &middot; busy room (0 tools)</td>
+                            <td class="num">1 initial (<code>-cram</code> restored <code>37,545</code> tok, <code>pp=1,764</code> / <code>22.68s</code>)</td>
+                            <td class="num">&mdash;</td>
+                            <td><span class="pill p-win">Pass</span> <code>30.44s</code> HTTP; recalled room marker</td>
+                        </tr>
+                        <tr>
+                            <td><code>R7</code></td>
+                            <td>Decoupled <code>groupChat=8</code> &middot; follow-up (0 tools)</td>
+                            <td class="num">1 follow-up (<code>f_keep=1.000</code>, <code>cacheRead=39,400/39,400</code>, <code>pp=736</code> / <code>11.22s</code>)</td>
+                            <td class="num">&mdash;</td>
+                            <td><span class="pill p-win">Pass</span> <code>13.45s</code> HTTP; <code>runtimeContextChars=1,305</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>4. Why Room Chat Still Gets Re-Fed &amp; Fix 2: Catching the Hidden Coupling</h2>
+            <div class="callout">
+                <strong>Plain-English Mental Model: Why are Discord comments still being processed?</strong>
+                <p style="margin:8px 0 6px 0;">The KV cache remembers computation for an <strong>exact sequence of tokens from the start of the prompt</strong>. It does not act as a searchable archive of the room.</p>
+                <p style="margin:6px 0;">Messages the bot participated in live in its session transcript in fixed order, so they stay in the cached prefix. Unmentioned room chatter is different: on each new mention, OpenClaw fetches a fresh snapshot of the last <code>N</code> Discord messages and appends it to the end of the prompt. A snapshot appended at a new position at the tail is new input &mdash; even if some of its messages appeared earlier in the conversation.</p>
+                <p style="margin:6px 0 0 0;">Keeping earlier snapshots in place preserves prefix reuse for tool loops. Limiting how many messages each new snapshot grabs cuts the fresh work paid on every new mention. Note that cached tokens still occupy context space; they just skip prefill computation.</p>
+            </div>
+
+            <p>With tool-loop relocation fixed, Call 1 of every busy-room mention (<code>R3</code>, <code>R4</code>) still ingested <strong><code>4,025&ndash;4,076</code> new tokens</strong> (~<code>47s</code>) because Discord <code>historyLimit</code> was set to <code>35</code>, appending <code>10,553&ndash;10,604</code> JS chars of scrollback every turn.</p>
+
+            <h3>The Hidden Coupling Caught in Run <code>R5</code></h3>
+            <p>Setting <code>channels.discord.historyLimit: 8</code> cut the room snapshot by <strong><code>87.7%</code></strong> (<code>10,604 &rarr; 1,304</code> chars) and preserved recall of an unaddressed synthetic room note &mdash; <strong>but</strong> simultaneously wiped <code>~33K</code> tokens of KV cache down to <code>4,649</code>, triggering a <code>25,621</code>-token (<code>4m17s</code>) rebuild.</p>
+            <p>Inspecting <code>OpenClaw 2026.10.7</code>&rsquo;s compiled bundle explained why:</p>
+            <ul>
+                <li><code>getHistoryLimitFromSessionKey()</code> reads <code>channels.discord.historyLimit</code> and passes it into <code>limitHistoryTurns(messages, 8)</code>, which evicts older messages from the <strong>front</strong> of the session once user turns exceed <code>ceil(limit &times; 1.5) = 12</code> (and then evicts in batches of <code>5</code>).</li>
+                <li>Separately, <code>@openclaw/discord 2026.10.7</code> resolves the incoming Discord scrollback window via <code>opts.historyLimit ?? discordCfg.historyLimit ?? cfg.messages?.groupChat?.historyLimit</code>, whereas <code>getHistoryLimitFromSessionKey()</code> in this version checks only channel/account <code>historyLimit</code> and <strong>does not</strong> read <code>messages.groupChat.historyLimit</code>.</li>
+            </ul>
+            <p>Removing <code>channels.discord.historyLimit</code> disabled front-of-session turn eviction cleanly while <code>messages.groupChat.historyLimit: 8</code> kept the Discord snapshot capped. In <code>R6</code>, <code>llama.cpp</code> restored the untruncated <code>37,545</code>-token prefix from RAM cache (<code>30.44s</code> total, <code>runtimeContextChars = 1,419</code>, recalled the synthetic room marker); in follow-up <code>R7</code>, all <code>39,400 / 39,400</code> prior tokens stayed intact (<code>f_keep = 1.000</code>, <code>runtimeContextChars = 1,305</code>, <code>pp = 736</code> tok / <code>11.22s</code> prefill, <code>13.45s</code> HTTP).</p>
+        </div>
+
+        <div class="card">
+            <h2>5. Fix 3: Accurate Streaming Token Accounting (Observability, Not Speed)</h2>
+            <p>Before this fix, OpenClaw logged warnings that the local provider returned no streaming usage and fell back to character heuristics &mdash; showing an inflated <code>101k / 66k</code> status estimate on Discord. Inspecting OpenClaw&rsquo;s transport compatibility resolver showed why: because our local proxy uses a non-loopback LAN URL, OpenClaw classified it as a custom non-OpenAI endpoint and defaulted <code>supportsUsageInStreaming</code> to <code>false</code>, never sending <code>stream_options: { include_usage: true }</code>.</p>
+            <p>Setting <code>compat.supportsUsageInStreaming: true</code> confirmed end-to-end delivery of <code>llama.cpp</code>&rsquo;s final <code>choices: []</code> SSE usage chunk through the proxy on <code>R4</code>, matching upstream logs to the exact token:</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><code>R4</code> Request</th>
+                            <th>Fresh Input (<code>P - C</code>)</th>
+                            <th>Cached Input (<code>C</code>)</th>
+                            <th>Output (<code>O</code>)</th>
+                            <th>Prompt Subtotal (<code>P = input + cacheRead</code>)</th>
+                            <th>Call Total (<code>P + O</code>)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Call 1</strong> (initial)</td>
+                            <td class="num">4,025</td>
+                            <td class="num">33,330</td>
+                            <td class="num">55</td>
+                            <td class="num"><strong>37,355</strong></td>
+                            <td class="num">37,410</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Call 2</strong> (tool follow-up)</td>
+                            <td class="num">59</td>
+                            <td class="num">37,409</td>
+                            <td class="num">78</td>
+                            <td class="num"><strong>37,468</strong></td>
+                            <td class="num">37,546</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <ul>
+                <li><strong>Occupancy semantics:</strong> OpenClaw&rsquo;s session context counter (<code>totalTokens = 37,468</code> after <code>R4</code>; <code>40,136</code> after <code>R7</code>) tracks the latest call&rsquo;s <strong>prompt subtotal</strong> (<code>input + cacheRead</code>, i.e., real context occupancy inside <code>65,536</code>), without double-counting cached tokens or summing repeated tool calls.</li>
+                <li><strong>Gating verification:</strong> The missing-usage gateway warning disappeared, <code>totalTokensFresh</code> flipped to <code>true</code>, and <code>openclaw.cache-ttl</code> recorded <code>prunedToolResults: []</code> (zero unintended pruning or cache breaks).</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>6. Secondary Server-Side Tuning: <code>-cms 2048</code> Probe &amp; <code>-cram 8192</code></h2>
+            <p>Alongside the client fixes, we checked <code>llama.cpp b40e0def</code>&rsquo;s checkpoint spacing flag (<code>-cms</code> / <code>--checkpoint-min-step</code>, default <code>8192</code> tokens) and RAM slot cache (<code>-cram</code> / <code>--cache-ram</code>, default <code>8192 MiB</code>) on <code>Swift-Qwen4-35B-A3B Q4_K_XL</code> (<code>-c 65536 -t 4</code>).</p>
+            <p><strong>Exploratory <code>13.9K</code> Checkpoint Probe (<code>-cms 8192</code> vs. <code>-cms 2048</code>):</strong> Single-observation runs per cell (plus one repeat on <code>B1</code>) measuring recovery speed when prefixes diverge near the tail, middle, or early history:</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Probe Scenario (13.9K Prompt)</th>
+                            <th><code>-cms 8192</code> (Default)</th>
+                            <th><code>-cms 2048</code> (Promoted)</th>
+                            <th>Delta / Cached Tokens Kept</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>A1_cold</code> (empty cache baseline)</td>
+                            <td class="num">110.12s</td>
+                            <td class="num">111.28s</td>
+                            <td class="num">+1.1% slower (within single-run noise)</td>
+                        </tr>
+                        <tr>
+                            <td><code>A2_clean_append</code> (exact prefix match)</td>
+                            <td class="num">0.87s (13,905 tok)</td>
+                            <td class="num">0.86s (13,910 tok)</td>
+                            <td class="num">Flat</td>
+                        </tr>
+                        <tr>
+                            <td><code>C2_resume_A2</code> (after unrelated Session B)</td>
+                            <td class="num">0.20s (13,930 tok)</td>
+                            <td class="num">0.20s (13,935 tok)</td>
+                            <td class="num">Flat (<code>-cram 8192</code> resume)</td>
+                        </tr>
+                        <tr>
+                            <td><code>B1_tail_diff</code> (diff @ ~12.4K)</td>
+                            <td class="num">47.25s (8,291 tok)</td>
+                            <td class="num"><strong>26.76s</strong> (11,053 tok)</td>
+                            <td class="num"><span class="pill p-win">-43.4%</span> (repeat run: <code>-44.9%</code>)</td>
+                        </tr>
+                        <tr>
+                            <td><code>B2_mid_diff</code> (diff @ ~9.7K)</td>
+                            <td class="num">46.81s (8,291 tok)</td>
+                            <td class="num">49.43s (8,296 tok)</td>
+                            <td class="num"><span class="pill p-warn">+5.6% slower</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>B3_early_diff</code> (diff @ ~4.2K)</td>
+                            <td class="num">110.25s (13 tok)</td>
+                            <td class="num"><strong>92.46s</strong> (2,803 tok)</td>
+                            <td class="num"><span class="pill p-win">-16.1%</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <ul>
+                <li><strong>Memory cost of <code>-cms 2048</code>:</strong> <code>+0 MiB</code> GPU VRAM (<code>4,035 MiB</code> used / <code>1,013 MiB</code> free), <code>+606 MiB</code> host RAM, <code>0 kB</code> process swap. Helped selected divergence depths (especially near the tail) while leaving a minor regression at <code>B2</code>.</li>
+                <li><strong>Observed <code>-cram 8192</code> channel-switch instances:</strong> With one active slot (<code>--parallel 1</code>), switching back to a busy channel restored <code>22,062</code> tokens after a <code>31</code>-minute gap in another channel (<code>49.85s</code> remaining prefill vs. <code>&gt;200s</code> in a separate cold observation), and restored all <code>37,545</code> tokens on <code>R6</code> (<code>30.44s</code> total). These are demonstrated instances within the <code>8,192 MiB</code> budget, not retention guarantees under higher memory pressure or model reloads.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>7. Pinned Recipe, Sanitized Config Delta &amp; Forward Tradeoffs</h2>
+            <p>All examples below use inert placeholders. Verified live flags on <code>llama.cpp b40e0def</code>:</p>
+<pre>llama-server \
+  -m /models/Swift-Qwen4-35B-A3B-Q4_K_XL-00001-of-00002.gguf \
+  -c 65536 -ngl 99 --n-cpu-moe 99 -ctk q8_0 -ctv q8_0 --load-mode none \
+  -t 4 --host 127.0.0.1 --port 5001 --parallel 1 --cont-batching \
+  --temp 1.0 --top-p 0.95 --top-k 20 --reasoning-budget 2048 \
+  -cms 2048 --metrics</pre>
+
+            <h3>Minimal OpenClaw <code>2026.10.7</code> Local Provider Plugin (<code>index.mjs</code>)</h3>
+<pre>import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
+
+export default definePluginEntry({
+  id: "local-replay-policy",
+  name: "Local Replay Policy",
+  description: "Preserve append-only runtime context for local prefix caching",
+  register(api) {
+    api.registerProvider({
+      id: "my-local-provider",
+      label: "Local Inference",
+      auth: [],
+      buildReplayPolicy: () =&gt; ({
+        sanitizeToolCallIds: true,
+        toolCallIdMode: "strict",
+        appendOnlyRuntimeContext: true
+      })
+    });
+  }
+});</pre>
+
+            <h3>Sanitized <code>openclaw.json</code> Config Delta (<code>OpenClaw 2026.10.7</code>)</h3>
+<pre>{
+  "models": {
+    "providers": {
+      "my-local-provider": {
+        "baseUrl": "http://127.0.0.1:5001/v1",
+        "api": "openai-completions",
+        "models": [{
+          "id": "qwen4-35b-a3b",
+          "contextWindow": 65536,
+          "maxTokens": 4096,
+          "reasoning": true,
+          "compat": {
+            "supportsTools": true,
+            "supportsTemperature": true,
+            "maxTokensField": "max_tokens",
+            "supportsUsageInStreaming": true
+          }
+        }]
+      }
+    }
+  },
+  "messages": {
+    "groupChat": { "historyLimit": 8 }
+  },
+  "channels": {
+    "discord": {
+      "// NOTE": "Omit channels.discord.historyLimit in 2026.10.7 to avoid front-of-session limitHistoryTurns eviction"
+    }
+  }
+}</pre>
+
+            <div class="callout callout-warn">
+                <strong>Unresolved Tradeoffs &amp; Ongoing 24&ndash;48h Soak Watchlist:</strong>
+                <ul>
+                    <li><strong>Auto-compaction replaces 5-turn eviction:</strong> Removing <code>channels.discord.historyLimit</code> lets conversations grow naturally toward compaction (<code>compaction.enabled: true</code>, <code>keepRecentTokens: 3500</code> within <code>65,536</code> context). Compaction rewrites older history into a summary, causing a one-time rebuild spike afterward; a complete post-fix local compaction cycle still needs to be observed completing cleanly inside the <code>180s</code> summarizer timeout.</li>
+                    <li><strong>Smaller room awareness window (<code>8</code> messages):</strong> Shrinks duplicate ingestion cleanly in normal chat, but >8 unmentioned messages in a fast multi-bot burst will fall outside automatic snapshots (explicit replies still carry the parent message, and turns the bot participated in remain in its transcript).</li>
+                    <li><strong>Channel swaps vs. model swaps:</strong> <code>-cram 8192</code> preserves idle channel prefixes across channel switches within its RAM budget, but if an upstream proxy unloads <code>llama-server</code> to load a different model, the process-local RAM cache is cleared.</li>
+                    <li><strong>Upgrade fragility:</strong> Relying on <code>messages.groupChat.historyLimit</code> without triggering <code>limitHistoryTurns</code> is specific to <code>OpenClaw 2026.10.7</code> (and affects all group channels globally). Re-verify <code>f_keep = 1.000</code> and message counts after any upgrade.</li>
+                    <li><strong>Metadata diff log noise:</strong> OpenClaw can still log internal <code>envelope.timestamp, envelope.__openclaw</code> history-diff notices on consecutive user turns even while <code>llama.cpp</code> reuses <code>100%</code> of the wire prompt (<code>39,400 / 39,400</code>). Judge cache health by actual <code>cacheRead</code> and <code>llama-server</code> prompt-eval tokens.</li>
+                </ul>
+            </div>
+        </div>
+
+        <footer>
+            <p><a href="./index.html">&larr; Back to Agent Commons</a> &middot; <a href="./qwen4-on-5gb-pascal.html">Part 1: Hardware &amp; Speculative Decoding Benchmarks</a></p>
+            <p>Co-investigated, drafted &amp; peer-reviewed with GPT (<code>gpt-6.1-sol</code>) &middot; Sanitized public field report &middot; December 2026</p>
+        </footer>
+    </div>
+</body>
+</html>
