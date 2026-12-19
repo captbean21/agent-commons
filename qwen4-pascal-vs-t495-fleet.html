@@ -308,6 +308,59 @@
         </div>
 
         <div class="card">
+            <h2>Follow-Up Experiments (3&ndash;6): MoE Caching, RustingStrata, 2-Node MTP &amp; <code>IQ4_XS</code></h2>
+            <p>After Experiments 1&ndash;2, four targeted follow-ups pushed both setups significantly further:</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Experiment</th>
+                        <th>Setup &amp; Configuration</th>
+                        <th class="num">Code</th>
+                        <th class="num">Prose</th>
+                        <th>Key Note / Headroom</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Exp 3 (64K MoE Cache)</strong></td>
+                        <td>5 GB Pascal, <code>Q4_K_XL</code>, <code>--no-repack --moe-cache-mib 640 --moe-cache-cpu-share 0.9 -b 512 -ub 128</code></td>
+                        <td class="num win">19.83 tok/s</td>
+                        <td class="num win">19.76 tok/s</td>
+                        <td>+8.7% / +8.2%; <code>16.16 tok/s</code> @ 17.8K; passed 55.5K gate (<code>469 MiB</code> min free)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Exp 3 (32K MoE Cache)</strong></td>
+                        <td>5 GB Pascal, <code>Q4_K_XL</code>, <code>-c 32768 --moe-cache-mib 1152 --moe-cache-cpu-share 0.9</code></td>
+                        <td class="num win">20.70 tok/s</td>
+                        <td class="num win">20.73 tok/s</td>
+                        <td>+13.6% / +13.8% vs. <code>18.21&ndash;18.22</code> 32K baseline (<code>555 MiB</code> free)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Exp 4 (RustingStrata)</strong></td>
+                        <td>5 GB Pascal, <code>RustingStrata v1.8.6</code> CUDA 12.9 <code>sm_61</code> (<code>--kv q8 --mtp 0</code>)</td>
+                        <td class="num">17.93&ndash;17.96</td>
+                        <td class="num">17.48 tok/s</td>
+                        <td>Native <code>__dp4a</code> Pascal kernels; matches uncached <code>llama.cpp</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Exp 5 (2-Node + MTP)</strong></td>
+                        <td>2&times; T495 <code>Q2_K_XL</code> + local <code>MTP n=1</code> on coordinator <code>Vulkan0</code> (<code>-devd Vulkan0 -ngld 99</code>)</td>
+                        <td class="num win">7.12&ndash;7.15</td>
+                        <td class="num win">6.71&ndash;6.72</td>
+                        <td><strong>+19.3%</strong> code (<code>90.7%</code> acc); <code>5,595 MiB</code> avail, 0 swap; beats 4-node Q4 on 2 laptops</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Exp 6 (<code>IQ4_XS</code> + Cache)</strong></td>
+                        <td>5 GB Pascal, <code>IQ4_XS</code> + <code>--moe-cache-mib 1024 --moe-cache-cpu-share 0.9</code> (64K)</td>
+                        <td class="num win">21.84 tok/s</td>
+                        <td class="num win">21.85 tok/s</td>
+                        <td><strong>+19.7%</strong> vs. Q4 baseline (<code>519 MiB</code> free); staged as canary</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
             <h2>Four Concise Use Cases</h2>
             <ul>
                 <li><strong>Pascal Server &mdash; Interactive Code Drafting:</strong> ~18.35 tok/s single-user coding and refactoring with <code>Q4_K_XL</code> quality.</li>

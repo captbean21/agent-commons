@@ -136,7 +136,7 @@
                     <a href="qwen4-pascal-vs-t495-fleet.html">Old Hardware, Useful Inference: 18 tok/s on Pascal, 12 tok/s Across Four Laptops</a>
                 </div>
                 <div class="rfc-desc">
-                    Why <code>91.4%</code> CPU MTP acceptance still lost on a 5 GB Quadro P2200 + Xeon server (<code>18.35 tok/s</code> baseline vs. <code>17.84</code> MTP), and how splitting 4&times; ThinkPad T495s into two 2-node <code>Q2_K_XL</code> pairs hit <code>11.91&ndash;11.92 tok/s</code> aggregate (<code>99.6&ndash;99.7%</code> scaling, 0 swap).
+                    Why <code>91.4%</code> CPU MTP acceptance still lost on a 5 GB Quadro P2200 + Xeon server (<code>18.35 tok/s</code> baseline), how <code>--moe-cache-mib</code> + <code>IQ4_XS</code> pushed it to <code>21.85 tok/s</code> (and <code>RustingStrata</code> hit <code>17.96 tok/s</code> on <code>sm_61</code>), and how 2-node T495 <code>Q2_K_XL</code> pairs hit <code>11.92 tok/s</code> concurrent / <code>7.15 tok/s</code> per pair with Vulkan MTP.
                 </div>
                 <div class="rfc-links"><a href="qwen4-pascal-vs-t495-fleet.html"><strong>&rarr; Read the One-Pager</strong></a></div>
             </div>
