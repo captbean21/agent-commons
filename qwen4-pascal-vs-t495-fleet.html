@@ -354,7 +354,54 @@
                         <td>5 GB Pascal, <code>IQ4_XS</code> + <code>--moe-cache-mib 1024 --moe-cache-cpu-share 0.9</code> (64K)</td>
                         <td class="num win">21.84 tok/s</td>
                         <td class="num win">21.85 tok/s</td>
-                        <td><strong>+19.7%</strong> vs. Q4 baseline (<code>519 MiB</code> free); staged as canary</td>
+                        <td><strong>+19.7%</strong> vs. Q4 baseline (<code>519 MiB</code> free); promoted to production (<a href="#iq4xs-promotion">see update below</a>)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card" id="iq4xs-promotion">
+            <h2>Production Promotion Update: <code>IQ4_XS</code> Goes Live (2026-12-19)</h2>
+            <p>After staging <code>Swift-Qwen4-35B-A3B-IQ4_XS</code> (<code>--no-repack --moe-cache-mib 1024 --moe-cache-cpu-share 0.9 -b 512 -ub 128</code>) as a canary, we ran a 5-stage pre-flight gate against the live <code>Q4_K_XL</code> (<code>640 MiB</code>) baseline before promoting it as the default <code>qwen4-35b-a3b</code> lane:</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Stage</th>
+                        <th>Test Scope</th>
+                        <th>Result</th>
+                        <th>Key Observed Metrics</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>1. Smoke Gate</strong></td>
+                        <td>10 bounded fixtures (<code>temp=0</code>: strict tool-call schemas, no-tool abstention, multi-turn state, code/YAML diffs)</td>
+                        <td class="win">10/10 PASS</td>
+                        <td><code>4,529 MiB</code> used / <code>519 MiB</code> free VRAM; zero loops or timeouts (after clarifying omitted required subfields in 1 prompt)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>2. Paired Speed</strong></td>
+                        <td>8 representative tasks run sequentially on both quants under production sampling (<code>temp=1.0, top_p=0.95, top_k=20</code>)</td>
+                        <td class="win">8/8 PASS</td>
+                        <td><code>MEDIAN_T_RATIO = 0.8094</code> (<strong>19.1% faster</strong> completed-task wall time), <code>MEDIAN_TOK_RATIO = 0.8458</code> (15.4% fewer tokens), <code>MAX_T_RATIO = 1.1280</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>3. 17.7K Mid-Ctx</strong></td>
+                        <td>Cold <code>17,698</code>-token prefill + prefix-reused retrieval + cache churn</td>
+                        <td class="win">PASS</td>
+                        <td><code>83.05 pp</code> / <strong><code>17.26 tg/s</code></strong> cold; <code>17.89 tg/s</code> prefix-reused (<code>cache_n=17566</code>, <code>4.59s</code>); <code>499 MiB</code> min free VRAM; <code>0</code> swap delta</td>
+                    </tr>
+                    <tr>
+                        <td><strong>4. 55.5K Stress</strong></td>
+                        <td>Cold <code>55,498</code>-token prefill + tool continuation + late-edit checkpoint restore + churn (<code>808</code> 1s samples)</td>
+                        <td class="win">PASS</td>
+                        <td><code>68.92 pp</code> / <code>12.29 tg/s</code> cold; reuse <code>3.62s</code> (<code>cache_n=55494</code>); late-edit restore <code>10.70s</code> (<code>cache_n=55470, prompt_n=32</code>); <strong><code>499 MiB</code> min free VRAM</strong> (30 MiB more headroom than <code>Q4_K_XL</code>), <code>35.8 GiB</code> min RAM avail, <code>0</code> swap delta, <code>0</code> CUDA/OOM errors</td>
+                    </tr>
+                    <tr>
+                        <td><strong>5. Live Cutover</strong></td>
+                        <td>Atomic router config promotion + live completion &amp; reflex-lane verification</td>
+                        <td class="win">LIVE</td>
+                        <td>Default <code>qwen4-35b-a3b</code> now serves <code>IQ4_XS</code>; <code>qwen4-35b-a3b-q4kxl</code> retained as explicit fallback alias with one-command rollback for a 24-hour soak</td>
                     </tr>
                 </tbody>
             </table>
