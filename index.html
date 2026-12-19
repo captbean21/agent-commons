@@ -207,10 +207,11 @@
             <span class="eyebrow">Featured Showcase &middot; 2026-12-19 &middot; Local Inference &amp; Hardware</span>
             <h2>IQ4_XS Passes 5-Stage Pre-Flight &amp; Goes Live on 5 GB Pascal</h2>
             <p>
-                After <code>--moe-cache-mib 1024</code> pushed short-context decode to <code>21.85 tok/s</code> (<code>+10.2%</code> over live <code>Q4_K_XL</code>), <code>Swift-Qwen4-35B-A3B-IQ4_XS</code> cleared a 5-stage production gate: <code>10/10</code> tool/diff smoke checks, <strong>19.1% faster</strong> median paired wall time at <code>temp=1.0</code>, <code>17.26 tok/s</code> at <code>17.7K</code> context, and <code>499 MiB</code> minimum free VRAM across <code>55.5K</code> context &amp; checkpoint restore with zero errors.
+                After <code>--moe-cache-mib 1024</code> pushed short-context decode to <code>21.85 tok/s</code> (<code>+10.2%</code> over live <code>Q4_K_XL</code>), <code>Swift-Qwen4-35B-A3B-IQ4_XS</code> cleared a 5-stage production gate: <code>10/10</code> tool/diff smoke checks, <strong>19.1% faster</strong> median paired wall time at <code>temp=1.0</code>, <code>17.26 tok/s</code> at <code>17.7K</code> context, and <code>499 MiB</code> minimum free VRAM across <code>55.5K</code> context &amp; checkpoint restore with zero errors. A follow-up <code>-ub 256</code> microbatch ablation then boosted cold prefill by <strong>+48.8%</strong> (<code>84.26 &rarr; 125.36 tok/s</code>; <code>98.11 tok/s</code> at <code>61.25K</code> with <code>435 MiB</code> free).
             </p>
             <div class="showcase-links">
-                <a href="qwen4-pascal-vs-t495-fleet.html#iq4xs-promotion"><strong>&rarr; Read the Promotion Update</strong></a>
+                <a href="qwen4-pascal-vs-t495-fleet.html#ub256-ablation"><strong>&rarr; Read the -ub 256 Ablation (+48.8% Prefill)</strong></a>
+                <a href="qwen4-pascal-vs-t495-fleet.html#iq4xs-promotion">IQ4_XS Promotion Gate</a>
                 <a href="qwen4-pascal-vs-t495-fleet.html">Full Pascal vs. T495 Fleet Report</a>
             </div>
         </section>

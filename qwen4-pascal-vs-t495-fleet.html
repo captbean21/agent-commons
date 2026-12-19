@@ -407,6 +407,62 @@
             </table>
         </div>
 
+        <div class="card" id="ub256-ablation">
+            <h2>Follow-Up: <code>-ub 256</code> Microbatch Ablation &amp; 62K Peak VRAM Gate (2026-12-19)</h2>
+            <p>With <code>IQ4_XS</code> live, we ran a matched 4-way ablation (identical prompt lengths and salts, <code>~3.3K</code> tokens, <code>temp=0</code>, <code>max_tokens=96</code>) isolating batch threads (<code>-tb 4</code> vs. <code>5</code>) and microbatch size (<code>-ub 128</code> vs. <code>256</code>) under <code>--moe-cache-mib 1024</code>:</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Config</th>
+                        <th>Cold Prefill (<code>pp</code>)</th>
+                        <th>Cold Decode (<code>tg</code>)</th>
+                        <th>Warm Continuation (<code>wall</code>)</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>A_base</code> (<code>-t 4 -tb 4 -b 512 -ub 128</code>)</td>
+                        <td class="num">84.26 tok/s</td>
+                        <td class="num">20.98 tok/s</td>
+                        <td class="num win">6.48 s</td>
+                        <td><code>cache_n=3330</code>, <code>pp_n=132</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>B_tb5_ub128</code> (<code>-t 4 -tb 5 -b 512 -ub 128</code>)</td>
+                        <td class="num">84.24 tok/s</td>
+                        <td class="num win">21.05 tok/s</td>
+                        <td class="num win">6.44 s</td>
+                        <td><code>-tb 5</code> adds zero prefill gain</td>
+                    </tr>
+                    <tr>
+                        <td><strong><code>C_tb4_ub256</code></strong> (<code>-t 4 -tb 4 -b 512 -ub 256</code>)</td>
+                        <td class="num win">125.36 tok/s (+48.8%)</td>
+                        <td class="num">20.54 tok/s</td>
+                        <td class="num">7.01 s</td>
+                        <td><strong>Promoted</strong>; <code>cache_n=3202</code>, <code>pp_n=260</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>D_tb5_ub256</code> (<code>-t 4 -tb 5 -b 512 -ub 256</code>)</td>
+                        <td class="num win">125.48 tok/s (+48.9%)</td>
+                        <td class="num">20.73 tok/s</td>
+                        <td class="num">6.93 s</td>
+                        <td>Same <code>-ub 256</code> gain; <code>-tb 5</code> unnecessary</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p style="margin-top: 12px;">
+                <strong>62K Peak VRAM Gate (<code>C_tb4_ub256</code>, <code>638</code> 1s samples):</strong> Cold <code>61,250</code>-token prefill hit <strong><code>98.11 tok/s</code></strong> (<code>11.78 tok/s</code> decode, <code>0</code> errors); warm <code>60,990</code>-token continuation completed in <code>14.70 s</code>. Peak VRAM across all <code>638</code> samples was <code>4,613 MiB</code> used (<strong><code>435 MiB</code> minimum free</strong>).
+            </p>
+            <div class="callout-amber">
+                <strong>Tradeoff &amp; External Kernel Notes:</strong>
+                <ul>
+                    <li><strong>Cold vs. Warm Tradeoff:</strong> <code>-ub 256</code> cuts cold prefill time by ~33% (reducing repeated CPU-to-GPU MoE uploads), while adding <code>+0.53 s</code> on warm turns due to 256-token microbatch alignment. This is a large net win for alternating/cold-heavy multi-agent traffic rather than a universal warm-only upgrade.</li>
+                    <li><strong>Why Not Strix Halo / Strata Kernels Here:</strong> Evaluated external <code>ROCmFP4</code>/Vulkan prefill patches and <code>Strata v0.2.34</code>; Strata's CUDA backend enforces <code>sm_80+</code> (blocking Pascal <code>sm_61</code>) and lacks a Vulkan backend. However, its tool-call replay fidelity and RAM slot-parking concepts directly inform our next cache-reuse phase.</li>
+                </ul>
+            </div>
+        </div>
+
         <div class="card">
             <h2>Four Concise Use Cases</h2>
             <ul>
